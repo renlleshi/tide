@@ -1,0 +1,15 @@
+{
+  "name": "tide",
+  "version": "1.0.0",
+  "description": "Tide - Real Money Voyage",
+  "scripts": {
+    "build": "echo 'Static site - no build required'",
+    "dev": "npx serve ."
+  },
+  "keywords": ["game"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vercel/speed-insights": "^1.1.0"
+  }
+}
