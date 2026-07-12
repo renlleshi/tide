@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Tide — Real Money Voyage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#f4c14b; --gold-soft:#ffe6a0; --gold-glow:rgba(244,193,75,.35);
+  --foam:#cfeef2; --coral:#ef5d4f; --mint:#5fd0c0;
+  --ink:#f2f7f9; --muted:#9fb6c2;
+  --panel:rgba(8,20,30,.72); --line:rgba(207,238,242,.18);
+  --success:#4ade80; --danger:#f87171;
+  --radius:16px;
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0; }
+html,body{ height:100%; }
+body{
+  font-family:'Space Grotesk',system-ui,sans-serif; color:var(--ink);
+  background: radial-gradient(ellipse 120% 80% at 50% -20%, #143248 0%, #06121d 55%, #030a10 100%);
+  display:flex; flex-direction:column; align-items:center; min-height:100%; padding:12px 12px 28px; overflow-x:hidden;
+}
+.wrap{ width:100%; max-width:480px; }
+
+/* header & wallet */
+.topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+h1{ font-family:'Fraunces',serif; font-weight:800; font-size:28px; letter-spacing:.5px; }
+h1 .a{ color:var(--gold); }
+.wallet-actions{ display:flex; gap:6px; }
+.btn-sm{
+  font-family:inherit; font-weight:700; font-size:11px; letter-spacing:.04em; text-transform:uppercase;
+  padding:8px 12px; border-radius:10px; border:1px solid var(--line); cursor:pointer; transition:.15s;
+}
+.btn-sm:active{ transform:scale(.97); }
+.btn-deposit{ background:linear-gradient(135deg,var(--gold),#e8a820); color:#2a1f04; border-color:transparent; box-shadow:0 4px 16px var(--gold-glow); }
+.btn-withdraw{ background:rgba(255,255,255,.06); color:var(--foam); }
+.btn-withdraw:hover{ background:rgba(255,255,255,.1); }
+
+.tag{ color:var(--muted); font-size:12px; line-height:1.45; margin-bottom:12px; }
+.tag strong{ color:var(--gold-soft); }
+
+.stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+.stat{
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  padding:10px; text-align:center; backdrop-filter:blur(8px);
+}
+.stat b{ display:block; font-family:'Fraunces',serif; font-size:20px; }
+.stat span{ font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+.stat.balance b{ color:var(--gold); font-size:22px; }
+.stat.balance{ border-color:rgba(244,193,75,.25); background:linear-gradient(180deg,rgba(244,193,75,.08),var(--panel)); }
+
+.diffs{ display:flex; gap:8px; margin-bottom:10px; }
+.diffs button{
+  flex:1; padding:10px 8px; border-radius:12px; border:1px solid var(--line);
+  background:rgba(255,255,255,.04); color:var(--muted); font-family:inherit; font-weight:700; font-size:12px;
+  cursor:pointer; transition:.15s;
+}
+.diffs button .r{ display:block; font-size:9px; font-weight:500; opacity:.85; margin-top:3px; line-height:1.3; }
+.diffs button.on{ background:var(--foam); color:#06303a; border-color:var(--foam); box-shadow:0 4px 20px rgba(207,238,242,.2); }
+.diffs button:disabled{ opacity:.4; cursor:default; }
+
+.scene{
+  position:relative; width:100%; border-radius:20px; overflow:hidden;
+  border:1px solid var(--line); box-shadow:0 16px 50px rgba(0,0,0,.5); cursor:pointer;
+}
+canvas{ display:block; width:100%; height:auto; }
+.hud{ position:absolute; inset:0; pointer-events:none; padding:14px; display:flex; flex-direction:column; }
+.toprow{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.multi{ font-family:'Fraunces',serif; font-weight:800; font-size:52px; line-height:1; text-shadow:0 2px 20px rgba(0,0,0,.7); }
+.multi small{ font-family:'Space Grotesk'; font-size:18px; color:var(--gold-soft); }
+.secured{ font-size:12px; color:var(--gold-soft); margin-top:2px; min-height:16px; text-shadow:0 1px 6px rgba(0,0,0,.7); }
+.board{ width:130px; background:rgba(4,12,20,.65); border:1px solid var(--line); border-radius:10px; padding:6px 8px; backdrop-filter:blur(6px); }
+.board h4{ margin:0 0 4px; font-size:9px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); font-weight:700; }
+.brow{ display:flex; justify-content:space-between; font-size:11px; padding:2px 0; color:var(--foam); }
+.brow .x{ color:var(--gold); font-weight:700; }
+.brow.big .x{ color:#7fffd0; }
+.brow.fresh{ animation:flash 1s ease; }
+@keyframes flash{ 0%{ background:rgba(244,193,75,.3); } 100%{ background:transparent; } }
+.dangerwrap{ margin-top:auto; }
+.dlabel{ display:flex; justify-content:space-between; font-size:11px; color:var(--foam); margin-bottom:4px; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+.gauge{ height:10px; border-radius:8px; background:rgba(0,0,0,.4); overflow:hidden; border:1px solid rgba(255,255,255,.12); }
+.gaugefill{ height:100%; width:0%; background:linear-gradient(90deg,var(--mint),var(--gold) 55%,var(--coral)); transition:width .05s linear; }
+.tapcue{ position:absolute; left:0; right:0; text-align:center; bottom:54px; font-size:12px; color:var(--gold-soft); letter-spacing:1px; opacity:0; transition:opacity .3s; text-shadow:0 1px 6px rgba(0,0,0,.8); }
+.tapcue.on{ opacity:1; animation:pulse 1s infinite; }
+@keyframes pulse{ 50%{ opacity:.4; } }
+
+.msg{ text-align:center; min-height:20px; font-size:13px; color:var(--foam); margin:12px 0 4px; line-height:1.4; }
+.msg.err{ color:var(--danger); }
+.msg.ok{ color:var(--success); }
+
+.bet-panel{
+  background:var(--panel); border:2px solid rgba(244,193,75,.3); border-radius:var(--radius);
+  padding:16px; margin-top:8px; backdrop-filter:blur(8px);
+  box-shadow:0 8px 32px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.bet-panel label{
+  display:block; text-align:center; font-size:11px; font-weight:700; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--gold); margin-bottom:10px;
+}
+.bet-input-wrap{ display:flex; align-items:center; justify-content:center; gap:4px; margin-bottom:12px; }
+.bet-input-wrap .currency{ font-family:'Fraunces',serif; font-size:36px; font-weight:800; color:var(--gold); }
+.bet-input-wrap input{
+  width:140px; padding:12px 8px; border-radius:12px; border:2px solid rgba(244,193,75,.4);
+  background:rgba(0,0,0,.35); color:var(--ink); text-align:center;
+  font-family:'Fraunces',serif; font-size:36px; font-weight:800;
+  box-shadow:0 0 24px var(--gold-glow);
+}
+.bet-input-wrap input:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 32px var(--gold-glow); }
+.bet-quick{ display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+.bet-quick button{
+  font-family:inherit; font-size:12px; font-weight:600; padding:6px 12px; border-radius:8px;
+  border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--foam); cursor:pointer;
+}
+.bet-quick button:hover{ background:rgba(244,193,75,.15); border-color:rgba(244,193,75,.3); }
+
+.controls{ display:flex; gap:10px; margin-top:12px; }
+button.act{
+  flex:1; font-family:inherit; font-weight:700; font-size:16px; padding:16px; border-radius:14px;
+  border:none; cursor:pointer; transition:transform .08s, opacity .2s;
+}
+button.act:active{ transform:scale(.97); }
+button.act:disabled{ opacity:.32; cursor:default; }
+.sail{ background:var(--foam); color:#06303a; box-shadow:0 6px 24px rgba(207,238,242,.25); }
+.cash{ background:var(--gold); color:#3a2a05; box-shadow:0 6px 24px var(--gold-glow); }
+
+.fair{ margin-top:14px; font-size:11px; color:var(--muted); line-height:1.5; word-break:break-all; }
+.fair b{ color:var(--foam); }
+details summary{ cursor:pointer; color:var(--foam); }
+
+.locked-overlay{
+  position:absolute; inset:0; background:rgba(3,10,16,.82); backdrop-filter:blur(4px);
+  display:flex; align-items:center; justify-content:center; text-align:center; padding:20px;
+  font-size:14px; color:var(--foam); z-index:5; border-radius:20px;
+}
+.locked-overlay.hidden{ display:none; }
+
+/* modals */
+.modal-backdrop{
+  position:fixed; inset:0; background:rgba(2,8,14,.88); backdrop-filter:blur(8px);
+  display:flex; align-items:center; justify-content:center; padding:16px; z-index:100;
+  opacity:0; pointer-events:none; transition:opacity .25s;
+}
+.modal-backdrop.open{ opacity:1; pointer-events:auto; }
+.modal{
+  width:min(420px,100%); max-height:92vh; overflow-y:auto;
+  background:linear-gradient(180deg,#0f2433,#081620); border:1px solid var(--line);
+  border-radius:22px; padding:24px; box-shadow:0 24px 80px rgba(0,0,0,.6);
+  transform:translateY(12px); transition:transform .25s;
+}
+.modal-backdrop.open .modal{ transform:translateY(0); }
+.modal h2{ font-family:'Fraunces',serif; font-size:24px; margin-bottom:4px; }
+.modal .sub{ color:var(--muted); font-size:13px; margin-bottom:20px; line-height:1.45; }
+
+.pay-tabs{ display:flex; gap:8px; margin-bottom:18px; }
+.pay-tabs button{
+  flex:1; padding:12px; border-radius:12px; border:1px solid var(--line);
+  background:rgba(255,255,255,.04); color:var(--muted); font-family:inherit; font-weight:700;
+  font-size:13px; cursor:pointer;
+}
+.pay-tabs button.on{ background:rgba(244,193,75,.15); border-color:rgba(244,193,75,.4); color:var(--gold); }
+
+.deposit-hero{
+  text-align:center; padding:20px 16px; margin-bottom:16px;
+  background:linear-gradient(135deg,rgba(244,193,75,.12),rgba(95,208,192,.08));
+  border:2px solid rgba(244,193,75,.35); border-radius:16px;
+}
+.deposit-hero .lbl{ font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-bottom:8px; }
+.deposit-hero .amount-row{ display:flex; align-items:center; justify-content:center; gap:2px; }
+.deposit-hero .sym{ font-family:'Fraunces',serif; font-size:48px; font-weight:800; color:var(--gold); line-height:1; }
+.deposit-hero input{
+  width:160px; border:none; background:transparent; color:var(--ink);
+  font-family:'Fraunces',serif; font-size:48px; font-weight:800; text-align:center;
+}
+.deposit-hero input:focus{ outline:none; }
+.deposit-hero .hint{ font-size:12px; color:var(--muted); margin-top:8px; }
+
+.pay-info{
+  background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px;
+  padding:14px; margin-bottom:16px; font-size:13px; line-height:1.5; color:var(--foam);
+}
+.pay-info code{ display:block; margin-top:6px; padding:8px; background:rgba(0,0,0,.3); border-radius:8px; font-size:12px; word-break:break-all; color:var(--gold-soft); }
+
+.modal-actions{ display:flex; gap:10px; }
+.modal-actions button{ flex:1; padding:14px; border-radius:12px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; border:none; }
+.btn-primary{ background:var(--gold); color:#2a1f04; }
+.btn-ghost{ background:rgba(255,255,255,.06); color:var(--foam); border:1px solid var(--line)!important; }
+
+.form-field{ margin-bottom:14px; }
+.form-field label{ display:block; font-size:11px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.06em; }
+.form-field input, .form-field select{
+  width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
+  background:rgba(0,0,0,.3); color:var(--ink); font-family:inherit; font-size:14px;
+}
+.notice{ font-size:12px; padding:10px 12px; border-radius:10px; margin-bottom:14px; line-height:1.4; }
+.notice.warn{ background:rgba(244,193,75,.12); border:1px solid rgba(244,193,75,.25); color:var(--gold-soft); }
+.notice.info{ background:rgba(95,208,192,.1); border:1px solid rgba(95,208,192,.2); color:var(--foam); }
+.notice.err{ background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.25); color:var(--danger); }
+
+.admin-link{ display:block; text-align:center; margin-top:16px; font-size:11px; color:var(--muted); }
+.admin-link a{ color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>T<span class="a">i</span>de</h1>
+    <div class="wallet-actions">
+      <button class="btn-sm btn-deposit" id="openDeposit">Deposit</button>
+      <button class="btn-sm btn-withdraw" id="openWithdraw">Withdraw</button>
+    </div>
+  </div>
+  <p class="tag">Real-money voyage. <strong>Deposit first</strong> to play. Tap ports to climb the multiplier — dock before the storm catches you. Winnings depend on difficulty.</p>
+
+  <div class="stats">
+    <div class="stat balance"><b id="coins">$0.00</b><span>Balance</span></div>
+    <div class="stat"><b id="best">1.00x</b><span>Best haul</span></div>
+    <div class="stat"><b id="streak">0</b><span>Voyages won</span></div>
+  </div>
+
+  <div class="diffs" id="diffs">
+    <button data-d="easy">Easy<span class="r" id="easyLbl">—</span></button>
+    <button data-d="medium" class="on">Medium<span class="r" id="mediumLbl">—</span></button>
+    <button data-d="hard">Hard<span class="r" id="hardLbl">—</span></button>
+  </div>
+
+  <div class="scene" id="scene" style="position:relative">
+    <div class="locked-overlay" id="gameLock">
+      <div>
+        <p style="font-size:16px;font-weight:700;color:var(--gold);margin-bottom:8px">Deposit required</p>
+        <p>Add funds via PayPal or crypto to unlock the game.</p>
+      </div>
+    </div>
+    <canvas id="sea" width="440" height="300"></canvas>
+    <div class="hud">
+      <div class="toprow">
+        <div>
+          <div class="multi" id="multi">1.00<small>x</small></div>
+          <div class="secured" id="secured"></div>
+        </div>
+        <div class="board" id="board"><h4>Live cashouts</h4><div id="boardrows"></div></div>
+      </div>
+      <div class="dangerwrap">
+        <div class="dlabel"><span>Storm closing in</span><span id="dpct">calm</span></div>
+        <div class="gauge"><div class="gaugefill" id="gauge"></div></div>
+      </div>
+    </div>
+    <div class="tapcue" id="tapcue">TAP TO SHOVE THE STORM BACK</div>
+  </div>
+
+  <div class="msg" id="msg">Deposit funds to begin playing.</div>
+
+  <div class="bet-panel">
+    <label>Bet amount</label>
+    <div class="bet-input-wrap">
+      <span class="currency">$</span>
+      <input id="bet" type="number" min="1" step="1" value="10" inputmode="numeric" />
+    </div>
+    <div class="bet-quick" id="betQuick">
+      <button data-amt="10">$10</button>
+      <button data-amt="25">$25</button>
+      <button data-amt="50">$50</button>
+      <button data-amt="100">$100</button>
+      <button data-amt="max">Max</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="act sail" id="sailBtn" disabled>Set sail</button>
+    <button class="act cash" id="cashBtn" disabled>Dock &amp; cash out</button>
+  </div>
+
+  <div class="fair">
+    <details>
+      <summary>Provably fair</summary>
+      <div>Seed hash (before round): <b id="seedHash">—</b></div>
+      <div>Revealed seed (after round): <b id="seedReveal">—</b></div>
+      <div>Round outcome is fixed by the seed when you sail. Win rates are set per difficulty and managed in the backoffice.</div>
+    </details>
+  </div>
+  <p class="admin-link"><a href="admin.html">Admin backoffice</a></p>
+</div>
+
+<!-- Deposit modal -->
+<div class="modal-backdrop open" id="depositModal">
+  <div class="modal">
+    <h2>Fund your account</h2>
+    <p class="sub">Deposit real money to play. Choose PayPal or crypto. Funds are credited after admin verification.</p>
+    <div class="pay-tabs">
+      <button type="button" class="on" data-method="paypal">PayPal</button>
+      <button type="button" data-method="crypto">Crypto</button>
+    </div>
+    <div class="deposit-hero">
+      <div class="lbl">Enter deposit amount</div>
+      <div class="amount-row">
+        <span class="sym">$</span>
+        <input id="depositAmount" type="number" min="10" step="1" value="50" inputmode="decimal" placeholder="0" />
+      </div>
+      <div class="hint" id="minDepositHint">Minimum deposit $10</div>
+    </div>
+    <div class="pay-info" id="payInfo"></div>
+    <div class="form-field" id="paypalRefField">
+      <label>PayPal transaction note / email used</label>
+      <input id="paypalRef" type="text" placeholder="your@email.com or transaction ID" />
+    </div>
+    <div class="form-field" id="cryptoRefField" hidden>
+      <label>Your wallet address (for verification)</label>
+      <input id="cryptoRef" type="text" placeholder="0x… or bc1…" />
+    </div>
+    <div class="notice warn">Deposits are reviewed manually. You can play once your deposit is approved.</div>
+    <div id="depositMsg"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="closeDepositLater">Later</button>
+      <button type="button" class="btn-primary" id="submitDeposit">Submit deposit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Withdraw modal -->
+<div class="modal-backdrop" id="withdrawModal">
+  <div class="modal">
+    <h2>Withdraw funds</h2>
+    <p class="sub">Request a payout to PayPal or crypto. Processed after admin approval.</p>
+    <div class="deposit-hero">
+      <div class="lbl">Withdrawal amount</div>
+      <div class="amount-row">
+        <span class="sym">$</span>
+        <input id="withdrawAmount" type="number" min="20" step="1" value="20" inputmode="decimal" />
+      </div>
+      <div class="hint" id="minWithdrawHint">Minimum withdrawal $20 · Available: $0</div>
+    </div>
+    <div class="pay-tabs" id="withdrawTabs">
+      <button type="button" class="on" data-wmethod="paypal">PayPal</button>
+      <button type="button" data-wmethod="crypto">Crypto</button>
+    </div>
+    <div class="form-field">
+      <label id="withdrawDestLabel">PayPal email</label>
+      <input id="withdrawDest" type="text" placeholder="your@email.com" />
+    </div>
+    <div id="withdrawMsg"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="closeWithdraw">Cancel</button>
+      <button type="button" class="btn-primary" id="submitWithdraw">Request withdrawal</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('sea'), ctx=cv.getContext('2d');
+const W=cv.width,H=cv.height,HORIZON=H*0.40;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SHIP_X=W*0.62, SCALE=68, GAP0=3.0;
+
+let settings = TideStore.getSettings();
+let diff='medium';
+let depositMethod='paypal';
+let withdrawMethod='paypal';
+let seed='';
+let roundWinnable=true;
+
+function getDiffConfig(d){
+  const s=settings[d]||settings.medium;
+  const storm=settings.storm?.[d]||settings.storm.medium;
+  return { ...s, ...storm, capMult:s.capMult, capLevel:s.capLevel, winEvery:s.winEvery };
+}
+
+function multiplierAt(lv,d){
+  const C=getDiffConfig(d||diff);
+  if(lv<=0) return 1;
+  if(lv<=C.capLevel) return 1+(C.capMult-1)*Math.pow(lv/C.capLevel,1.25);
+  return C.capMult + (lv-C.capLevel)*0.15;
+}
+
+async function sha256(s){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function rnd(salt){ let h=2166136261; const s=seed+':'+salt;
+  for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return ((h>>>0)%1e6)/1e6; }
+async function newSeed(){ seed=crypto.getRandomValues(new Uint32Array(4)).join('-');
+  document.getElementById('seedHash').textContent=(await sha256(seed)).slice(0,28)+'…';
+  document.getElementById('seedReveal').textContent='—'; }
+
+const S={ best:1,streak:0,bet:10, sailing:false, level:0, mult:1, floor:0,
+  gap:GAP0, stormSpeed:1.9, dashing:false, dashT:0, scroll:0,
+  shake:0, sinking:false, sinkT:0, doomed:false, burnLevel:-1, burning:false, ignite:0, result:null, fleet:[], coinpops:[] };
+const $=id=>document.getElementById(id);
+
+const NAMES=['wavekid','m_55','seadog','captainK','tideR','blue_07','orca','salt','reef'];
+let board=[];
+function randMult(){ const r=Math.random(); return r<0.6? 1.1+Math.random()*1.4 : r<0.9? 2.2+Math.random()*2 : 4+Math.random()*8; }
+function addEntry(name,mult,you){
+  board.unshift({name:name||NAMES[Math.floor(Math.random()*NAMES.length)], mult:mult||randMult(), you:!!you, fresh:true});
+  board=board.slice(0,4); renderBoard();
+}
+function renderBoard(){
+  $('boardrows').innerHTML=board.map(b=>
+    `<div class="brow ${b.mult>=4?'big':''} ${b.fresh?'fresh':''}"><span>${b.you?'🫵 you':b.name}</span><span class="x">${b.mult.toFixed(2)}x</span></div>`).join('');
+  board.forEach(b=>b.fresh=false);
+}
+setInterval(()=>{ if(Math.random()<0.7) addEntry(); }, 2800);
+
+function spawnFleet(){ S.fleet=[];
+  for(let i=0;i<3;i++){ const sink=3+Math.floor(rnd('ai'+i)*11), win=2+Math.floor(rnd('aw'+i)*8), wins=win<sink;
+    S.fleet.push({ lane:0.22+i*0.2, depth:0.4+rnd('d'+i)*0.35, bob:rnd('b'+i)*6.28,
+      fateLevel:wins?win:sink, wins, done:false, anim:0, mult:multiplierAt(wins?win:sink) }); } }
+
+function canPlay(){
+  return TideStore.hasDeposited() && TideStore.getBalance() > 0;
+}
+
+function updateLock(){
+  $('gameLock').classList.toggle('hidden', canPlay());
+  $('sailBtn').disabled = !canPlay() || S.sailing;
+}
+
+function refreshSettings(){
+  settings = TideStore.getSettings();
+  $('easyLbl').textContent = settings.easy?.label || `1 in ${settings.easy?.winEvery} wins`;
+  $('mediumLbl').textContent = settings.medium?.label || `1 in ${settings.medium?.winEvery} wins`;
+  $('hardLbl').textContent = settings.hard?.label || `1 in ${settings.hard?.winEvery} wins`;
+  $('minDepositHint').textContent = `Minimum deposit ${TideStore.formatMoney(settings.minDeposit)}`;
+  $('minWithdrawHint').textContent = `Minimum ${TideStore.formatMoney(settings.minWithdraw)} · Available: ${TideStore.formatMoney(TideStore.getBalance())}`;
+  document.getElementById('depositAmount').min = settings.minDeposit;
+  document.getElementById('withdrawAmount').min = settings.minWithdraw;
+  updatePayInfo();
+  updateLock();
+}
+
+function updatePayInfo(){
+  const amt = +$('depositAmount').value || settings.minDeposit;
+  if(depositMethod==='paypal'){
+    $('payInfo').innerHTML = `Send <strong style="color:var(--gold)">${TideStore.formatMoney(amt)}</strong> via PayPal to:<code>${settings.paypalEmail}</code>Include your player ID in the note: <code>${TideStore.getPlayerId()}</code>`;
+    $('paypalRefField').hidden = false;
+    $('cryptoRefField').hidden = true;
+  } else {
+    $('payInfo').innerHTML = `Send <strong style="color:var(--gold)">${TideStore.formatMoney(amt)}</strong> in USDT/ETH to:<code>${settings.cryptoAddress}</code>Network: ${settings.cryptoNetwork}<br>Player ID: <code>${TideStore.getPlayerId()}</code>`;
+    $('paypalRefField').hidden = true;
+    $('cryptoRefField').hidden = false;
+  }
+}
+
+function refresh(){
+  $('coins').textContent = TideStore.formatMoney(TideStore.getBalance());
+  $('best').textContent = S.best.toFixed(2)+'x';
+  $('streak').textContent = S.streak;
+  $('multi').innerHTML = S.mult.toFixed(2)+'<small>x</small>';
+  $('secured').textContent = S.floor>0?`Secured: ${TideStore.formatMoney(S.floor*S.bet)}`:'';
+  const prox=S.sailing?Math.max(0,Math.min(1,1-S.gap/GAP0)):0;
+  $('gauge').style.width=(prox*100).toFixed(0)+'%';
+  $('dpct').textContent=!S.sailing?'calm':prox<0.3?'distant':prox<0.6?'closing':prox<0.85?'near':'on you!';
+  $('minWithdrawHint').textContent = `Minimum ${TideStore.formatMoney(settings.minWithdraw)} · Available: ${TideStore.formatMoney(TideStore.getBalance())}`;
+  updateLock();
+}
+
+$('diffs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||S.sailing) return;
+  diff=b.dataset.d; [...$('diffs').children].forEach(x=>x.classList.toggle('on',x===b)); });
+
+async function setSail(){
+  if(!canPlay()){ $('msg').textContent='Deposit and get approval before playing.'; $('msg').className='msg err'; return; }
+  const bet=Math.max(1,Math.floor(+$('bet').value||0));
+  const bal = TideStore.getBalance();
+  if(bet>bal){ $('msg').textContent='Not enough balance for that bet.'; $('msg').className='msg err'; return; }
+  const D=getDiffConfig(diff);
+  TideStore.setBalance(bal - bet);
+  TideStore.incrementRound();
+  roundWinnable = TideStore.isRoundWinnable(diff, rnd);
+  Object.assign(S,{ bet, sailing:true, level:0, mult:1, floor:0, gap:GAP0,
+    stormSpeed:D.sbase, dashing:false, dashT:0, sinking:false, sinkT:0, doomed:false, burnLevel:-1, burning:false, ignite:0, result:null, coinpops:[] });
+  spawnFleet();
+  if(!roundWinnable || rnd('doom')<D.burn){
+    S.doomed=true;
+    S.burnLevel=roundWinnable ? Math.floor(rnd('blvl')*5)+1 : Math.floor(rnd('blvl')*3);
+    if(S.burnLevel<=1){ S.gap=0.25+rnd('g0')*0.35; S.stormSpeed=D.sbase*(2.5+rnd('s0')*1.5); S.burning=true; S.ignite=1; S.shake=0.9; }
+  }
+  refresh();
+  $('msg').textContent='Tap to shove the storm back and climb.';
+  $('msg').className='msg';
+  $('sailBtn').disabled=true; $('cashBtn').disabled=false;
+  [...$('diffs').children].forEach(x=>x.disabled=true);
+  $('tapcue').classList.add('on');
+}
+
+function advance(){
+  if(!S.sailing||S.dashing||S.sinking) return;
+  S.dashing=true; S.dashT=0;
+  S.level++; S.mult=multiplierAt(S.level);
+  const C=getDiffConfig(diff);
+  S.gap = S.level > C.capLevel ? 0.9 : GAP0;
+  S.stormSpeed += S.level > C.capLevel ? C.sramp*2.2 : C.sramp;
+  if(S.doomed && S.burnLevel>0 && S.level>=S.burnLevel && !S.burning){
+    S.burning=true; S.ignite=1; S.shake=0.9; S.stormSpeed=C.sbase*(3.0+rnd('bspd'+S.level)*1.8); S.gap=Math.min(S.gap,0.8);
+  }
+  S.floor=Math.max(S.floor,0.5*S.mult);
+  const gain = (multiplierAt(S.level)-multiplierAt(S.level-1))*S.bet;
+  S.coinpops.push({x:SHIP_X,y:H*0.6,t:0,txt:'+'+TideStore.formatMoney(gain)});
+  refresh();
+}
+
+function cashOut(){
+  if(!S.sailing||S.sinking) return;
+  const won=Math.round(S.bet*S.mult*100)/100;
+  TideStore.setBalance(TideStore.getBalance() + won);
+  S.streak++;
+  if(S.mult>S.best) S.best=S.mult;
+  addEntry('you',S.mult,true);
+  S.result={type:'win',won};
+  endRound(`Docked at ${S.mult.toFixed(2)}x — banked ${TideStore.formatMoney(won)}!`);
+}
+
+function caught(){
+  S.sinking=true; S.sinkT=0; S.shake=0.9;
+  const kept=Math.round(S.bet*S.floor*100)/100;
+  if(kept>0) TideStore.setBalance(TideStore.getBalance() + kept);
+  S.streak=0; S.result={type:'sink',kept,burned:S.burning};
+}
+
+async function endRound(text){
+  S.sailing=false; $('cashBtn').disabled=true; $('tapcue').classList.remove('on');
+  [...$('diffs').children].forEach(x=>x.disabled=false);
+  $('msg').textContent=text;
+  $('msg').className = S.result?.type==='win' ? 'msg ok' : 'msg';
+  $('seedReveal').textContent=seed;
+  refresh();
+  $('sailBtn').disabled=!canPlay();
+  $('sailBtn').textContent='Set sail';
+  $('sailBtn').onclick=async()=>{ await newSeed(); resetIdle(); };
+}
+
+function resetIdle(){
+  Object.assign(S,{level:0,mult:1,floor:0,gap:GAP0,result:null,sinking:false,burning:false,doomed:false});
+  $('sailBtn').onclick=setSail;
+  if(canPlay()) $('msg').textContent='Pick difficulty, set bet, and sail out.';
+  refresh();
+}
+
+$('scene').addEventListener('click',()=>{ if(S.sailing) advance(); });
+$('sailBtn').onclick=setSail; $('cashBtn').onclick=cashOut;
+
+$('betQuick').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.amt==='max') $('bet').value=Math.floor(TideStore.getBalance());
+  else $('bet').value=b.dataset.amt;
+});
+
+/* ---- modals ---- */
+function openModal(id){ $(id).classList.add('open'); }
+function closeModal(id){ $(id).classList.remove('open'); }
+
+document.querySelectorAll('#depositModal .pay-tabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#depositModal .pay-tabs button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    depositMethod=btn.dataset.method;
+    updatePayInfo();
+  });
+});
+
+document.querySelectorAll('#withdrawTabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#withdrawTabs button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    withdrawMethod=btn.dataset.wmethod;
+    $('withdrawDestLabel').textContent = withdrawMethod==='paypal' ? 'PayPal email' : 'Crypto wallet address';
+    $('withdrawDest').placeholder = withdrawMethod==='paypal' ? 'your@email.com' : '0x… or bc1…';
+  });
+});
+
+$('depositAmount').addEventListener('input', updatePayInfo);
+$('openDeposit').onclick=()=>{ refreshSettings(); openModal('depositModal'); };
+$('closeDepositLater').onclick=()=> closeModal('depositModal');
+$('openWithdraw').onclick=()=>{ refreshSettings(); openModal('withdrawModal'); };
+$('closeWithdraw').onclick=()=> closeModal('withdrawModal');
+
+$('submitDeposit').onclick=()=>{
+  const msg=$('depositMsg');
+  try{
+    const amount=+($('depositAmount').value);
+    const details = depositMethod==='paypal' ? $('paypalRef').value.trim() : $('cryptoRef').value.trim();
+    if(!details) throw new Error('Please enter your payment reference.');
+    TideStore.requestDeposit(amount, depositMethod, details);
+    msg.innerHTML='<div class="notice info" style="margin-top:12px">Deposit submitted! You will be notified once approved. Check back shortly.</div>';
+    setTimeout(()=>{ closeModal('depositModal'); msg.innerHTML=''; }, 2000);
+  }catch(e){
+    msg.innerHTML=`<div class="notice err">${e.message}</div>`;
+  }
+};
+
+$('submitWithdraw').onclick=()=>{
+  const msg=$('withdrawMsg');
+  try{
+    const amount=+($('withdrawAmount').value);
+    const dest=$('withdrawDest').value.trim();
+    if(!dest) throw new Error('Enter your payout destination.');
+    TideStore.requestWithdraw(amount, withdrawMethod, dest);
+    msg.innerHTML='<div class="notice info" style="margin-top:12px">Withdrawal requested. Funds held pending admin approval.</div>';
+    refresh();
+    setTimeout(()=>{ closeModal('withdrawModal'); msg.innerHTML=''; }, 2000);
+  }catch(e){
+    msg.innerHTML=`<div class="notice err">${e.message}</div>`;
+  }
+};
+
+window.addEventListener('storage', ()=>{ refreshSettings(); refresh(); });
+setInterval(()=>{ refreshSettings(); refresh(); }, 3000);
+
+/* ---- render loop (from original) ---- */
+let last=performance.now();
+function update(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(S.sailing&&!S.sinking){
+    S.gap-=dt*S.stormSpeed;
+    if(S.dashing){ S.dashT+=dt*3.4; S.scroll=Math.min(1,S.dashT); if(S.dashT>=1){ S.dashing=false; S.scroll=0; } }
+    if(S.gap<=0) caught();
+    refresh();
+  }
+  if(S.sinking){ S.sinkT+=dt; if(S.sinkT>1.4){ endRound(
+      S.result.burned ? (S.result.kept>0
+          ? `Lightning struck! Storm took the ship — secured ${TideStore.formatMoney(S.result.kept)} held.`
+          : 'Lightning struck and the storm swallowed your cargo!') :
+      S.result.kept>0? `Storm caught you — secured ${TideStore.formatMoney(S.result.kept)} held.` :
+      'Caught before any port. Bet lost to the deep.'); } }
+  for(const f of S.fleet){ if(!f.done&&S.sailing&&S.level>=f.fateLevel){ f.done=true; f.anim=0; }
+    if(f.done&&f.anim<1) f.anim=Math.min(1,f.anim+dt*1.3); }
+  S.coinpops=S.coinpops.filter(p=>(p.t+=dt)<1);
+  if(S.shake>0) S.shake=Math.max(0,S.shake-dt*2);
+  if(S.ignite>0) S.ignite=Math.max(0,S.ignite-dt*1.6);
+  draw(now/1000); requestAnimationFrame(update);
+}
+
+const lerp=(a,b,t)=>a+(b-a)*t, mix=(c1,c2,t)=>c1.map((v,i)=>Math.round(lerp(v,c2[i],t))), rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+const SKY_C=[44,76,110],SKY_M=[78,128,160],SKY_G=[236,172,128],SKY_S=[24,30,44],SKY_S2=[40,50,68];
+const SEA_C=[30,98,116],SEA_D=[10,42,62],SEA_S=[22,32,46],SEA_SD=[8,16,26];
+let light=0;
+
+function draw(t){
+  const prox=S.sailing?Math.max(0,Math.min(1,1-S.gap/GAP0)):(S.result?.type==='sink'?1:0.04);
+  ctx.save();
+  if(S.shake>0&&!reduceMotion) ctx.translate((Math.random()-0.5)*S.shake*10,(Math.random()-0.5)*S.shake*10);
+  let g=ctx.createLinearGradient(0,0,0,HORIZON);
+  g.addColorStop(0,rgb(mix(SKY_C,SKY_S,prox))); g.addColorStop(0.7,rgb(mix(SKY_M,SKY_S2,prox))); g.addColorStop(1,rgb(mix(SKY_G,[58,64,82],prox)));
+  ctx.fillStyle=g; ctx.fillRect(-20,0,W+40,HORIZON);
+  if(prox<0.7){ const sg=ctx.createRadialGradient(W*0.78,HORIZON,4,W*0.78,HORIZON,130);
+    sg.addColorStop(0,`rgba(255,222,164,${(0.7-prox)*0.7})`); sg.addColorStop(1,'rgba(255,222,164,0)');
+    ctx.fillStyle=sg; ctx.fillRect(-20,HORIZON-130,W+40,130); }
+  let sg=ctx.createLinearGradient(0,HORIZON,0,H);
+  sg.addColorStop(0,rgb(mix(SEA_C,SEA_S,prox))); sg.addColorStop(1,rgb(mix(SEA_D,SEA_SD,prox)));
+  ctx.fillStyle=sg; ctx.fillRect(-20,HORIZON,W+40,H-HORIZON);
+  const scr=reduceMotion?0:t*70+S.scroll*92;
+  for(let r=0;r<10;r++){ const yy=HORIZON+6+r*((H-HORIZON)/10); const d=(yy-HORIZON)/(H-HORIZON);
+    ctx.strokeStyle=`rgba(207,238,242,${0.04+d*0.10})`; ctx.lineWidth=2; ctx.beginPath();
+    for(let x=-20;x<=W+20;x+=12){ const y=yy+Math.sin((x+scr*(0.4+d))*0.05+r)*(1+d*4); x===-20?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.stroke(); }
+  const dashShift=S.dashing?S.scroll*92:0;
+  for(let i=0;i<5;i++){ const px=SHIP_X+40+i*92-dashShift; if(px>W+30||px<-30) continue;
+    drawPort(px,H*0.60-i*6,0.7+(i===0?0.25:0),i===0&&!S.dashing,t); }
+  for(const f of S.fleet) drawFleet(f,t);
+  drawStormWall(SHIP_X-S.gap*SCALE,t,prox);
+  drawPlayer(t,prox);
+  ctx.font='bold 14px Space Grotesk'; ctx.textAlign='center';
+  for(const p of S.coinpops){ ctx.fillStyle=`rgba(244,193,75,${1-p.t})`; ctx.fillText(p.txt,p.x,p.y-p.t*30); }
+  ctx.textAlign='start';
+  if(S.ignite>0){ ctx.fillStyle=`rgba(255,150,50,${S.ignite*0.45})`; ctx.fillRect(-20,0,W+40,H);
+    ctx.fillStyle=`rgba(255,255,255,${S.ignite*0.35})`; ctx.fillRect(-20,0,W+40,H); }
+  ctx.restore();
+}
+
+function drawStormWall(x,t,prox){
+  if(x<-50) x=-50;
+  const halo=ctx.createLinearGradient(x-70,0,x+50,0);
+  halo.addColorStop(0,'rgba(40,90,120,0)'); halo.addColorStop(0.7,`rgba(95,208,200,${0.10+prox*0.18})`); halo.addColorStop(1,'rgba(95,208,200,0)');
+  ctx.fillStyle=halo; ctx.fillRect(x-70,0,140,H);
+  const body=ctx.createLinearGradient(x-60,0,x+24,0);
+  body.addColorStop(0,'rgba(5,9,16,0.98)'); body.addColorStop(1,'rgba(18,24,38,0)');
+  ctx.fillStyle=body; ctx.beginPath(); ctx.moveTo(-50,0); ctx.lineTo(x+8,0);
+  const crest=[];
+  for(let y=0;y<=H;y+=12){ const wob=reduceMotion?0:Math.sin(y*0.05+t*3)*14*(0.5+prox)+Math.sin(y*0.13+t*5)*6; crest.push([x+wob,y]); ctx.lineTo(x+wob,y); }
+  ctx.lineTo(-50,H); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.shadowColor='rgba(150,245,235,0.95)'; ctx.shadowBlur=18;
+  ctx.strokeStyle=`rgba(200,250,245,${0.8})`; ctx.lineWidth=2.5; ctx.beginPath();
+  crest.forEach((p,i)=> i===0?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1])); ctx.stroke();
+  ctx.restore();
+  if(!reduceMotion&&prox>0.5&&Math.random()<0.025) light=1;
+  if(light>0){ ctx.strokeStyle=`rgba(225,240,255,${light})`; ctx.lineWidth=2; ctx.beginPath();
+    let lx=x-20,ly=0; ctx.moveTo(lx,ly); for(let k=0;k<6;k++){ lx+=(Math.random()-0.3)*20; ly+=H/6; ctx.lineTo(lx,ly);} ctx.stroke(); light-=0.12; }
+}
+
+function drawPort(x,y,s,hl,t){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  if(hl){ const r=18+Math.sin(t*4)*4; const gg=ctx.createRadialGradient(0,-30,2,0,-30,r+18);
+    gg.addColorStop(0,'rgba(244,193,75,0.5)'); gg.addColorStop(1,'rgba(244,193,75,0)'); ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(0,-30,r+18,0,7); ctx.fill(); }
+  ctx.fillStyle='#13343f'; ctx.fillRect(-5,-6,10,10);
+  ctx.fillStyle='#eef2f3'; ctx.fillRect(-5,-42,10,30);
+  ctx.fillStyle='#ef5d4f'; ctx.fillRect(-5,-36,10,5); ctx.fillRect(-5,-24,10,5);
+  ctx.fillStyle=hl?'#ffe6a0':'#f4c14b'; ctx.beginPath(); ctx.arc(0,-46,5,0,7); ctx.fill();
+  ctx.restore();
+}
+function drawHull(x,y,s,tilt,hull,sail){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(tilt); ctx.scale(s,s);
+  ctx.fillStyle='rgba(207,238,242,0.25)'; ctx.beginPath(); ctx.ellipse(0,5,17,4,0,0,7); ctx.fill();
+  ctx.fillStyle=hull; ctx.beginPath(); ctx.moveTo(-14,-2); ctx.lineTo(14,-2); ctx.lineTo(10,7); ctx.lineTo(-10,7); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#3a2a1a'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(0,-2); ctx.lineTo(0,-22); ctx.stroke();
+  ctx.fillStyle=sail; ctx.beginPath(); ctx.moveTo(1,-21); ctx.quadraticCurveTo(13,-14,1,-4); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawPlayer(t,prox){
+  const x=SHIP_X, baseY=H*0.66, bob=reduceMotion?0:Math.sin(t*2.4)*3*(1+prox);
+  const dip=S.dashing?Math.sin(S.scroll*Math.PI)*-14:0, fwd=S.dashing?Math.sin(S.scroll*Math.PI)*16:0;
+  let y=baseY+bob+dip+(S.sinking?S.sinkT*S.sinkT*70:0);
+  const tilt=(reduceMotion?0:Math.sin(t*1.8)*0.05)+(S.sinking?S.sinkT:prox*0.05)+(S.dashing?0.12:0);
+  ctx.globalAlpha=S.sinking?Math.max(0,1-S.sinkT/1.2):1;
+  drawHull(x+fwd,y,2.0,tilt,'#7a4a2a','#f3ede0'); ctx.globalAlpha=1;
+  if(S.burning){
+    const gl=ctx.createRadialGradient(x,y-6,2,x,y-6,42); gl.addColorStop(0,`rgba(255,150,40,${0.6*Math.max(0,1-S.sinkT/1.4)})`); gl.addColorStop(1,'rgba(255,150,40,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(x,y-6,42,0,7); ctx.fill();
+  }
+}
+function drawFleet(f,t){
+  const x=W*f.lane, y=HORIZON+14+f.depth*(H-HORIZON-50), s=0.5+f.depth*0.6, bob=reduceMotion?0:Math.sin(t*2+f.bob)*2;
+  if(!f.done){ drawHull(x,y+bob,s,Math.sin(t+f.bob)*0.05,'#3c5a66','#bcd2da'); }
+  else if(f.wins){ ctx.globalAlpha=1-f.anim*0.7; drawHull(x+f.anim*26,y+bob-f.anim*8,s,-0.2,'#3c5a66','#bcd2da'); ctx.globalAlpha=1;
+    ctx.fillStyle=`rgba(244,193,75,${1-f.anim})`; ctx.font='bold 12px Space Grotesk'; ctx.fillText(f.mult.toFixed(2)+'x',x-8,y-14-f.anim*16); }
+  else { ctx.globalAlpha=1-f.anim; drawHull(x,y+bob+f.anim*f.anim*30,s,f.anim*0.9,'#3c5a66','#bcd2da'); ctx.globalAlpha=1; }
+}
+
+for(let i=0;i<4;i++) addEntry();
+(async()=>{
+  refreshSettings();
+  updatePayInfo();
+  if(!TideStore.hasDeposited()) openModal('depositModal');
+  else closeModal('depositModal');
+  await newSeed();
+  refresh();
+  requestAnimationFrame(update);
+})();
+</script>
+</body>
+</html>
